@@ -9,9 +9,11 @@ export def "test part" [part: closure]: table<input: string, expected: int> -> n
         $"($t)(ansi reset)(if $t > 5sec { '🥲' })"
       ] | str join
     }
-    if $it.item.build? != null { run-external ...$it.item.build }
+    let build_required = $it.item.build? != null
+    if $build_required { run-external ...$it.item.build }
     let result = timeit -o { $it.item.input | do $part $it.item.param? }
     assert equal $result.output $it.item.expected
+    if $build_required { rm exe }
     $result.time | print (do $log_line $in)
   }
 }
