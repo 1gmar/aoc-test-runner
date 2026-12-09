@@ -1,6 +1,6 @@
 use std/assert
 
-export def "test part" [part: closure]: table<input: string, expected: int> -> nothing {
+export def "test part" [part: closure]: table -> nothing {
   for it in ($in | enumerate) {
     let log_line = {|t|
       [
@@ -9,11 +9,19 @@ export def "test part" [part: closure]: table<input: string, expected: int> -> n
         $"($t)(ansi reset)(if $t > 5sec { '🥲' })"
       ] | str join
     }
-    let build_required = $it.item.build? != null
-    if $build_required { run-external ...$it.item.build }
+    if $it.item.build? != null { run-external ...$it.item.build }
     let result = timeit -o { $it.item.input | do $part $it.item.param? }
-    assert equal $result.output $it.item.expected
-    if $build_required { rm exe }
+    try {
+      assert equal $result.output $it.item.expected
+    } catch {|err|
+      cleanup $it
+      error make $err
+    }
+    cleanup $it
     $result.time | print (do $log_line $in)
   }
+}
+
+def cleanup [test: record] {
+  if $test.item.bin? != null { rm $test.item.bin }
 }
